@@ -1,0 +1,9 @@
+{
+  "name": "malsseum365",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "deploy": "netlify deploy --prod"
+  }
+}
