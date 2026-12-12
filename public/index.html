@@ -938,8 +938,8 @@ function render(){ drawWho(); ({today:rToday,plan:rPlan,share:rShare,books:rBook
 
 function josa(w){ const c=w.charCodeAt(w.length-1)-0xAC00; return (c>=0&&c%28)?"을":"를"; }
 const BP_URL = "https://bibleproject.com/Korean/";
-const BIBLE_CODES="gen exo lev num deu jos jdg rut 1sa 2sa 1ki 2ki 1ch 2ch ezr neh est job psa pro ecc sng isa jer lam ezk dan hos jol amo oba jnh mic nam hab zep hag zec mal mat mrk luk jhn act rom 1co 2co gal eph php col 1th 2th 1ti 2ti tit phm heb jas 1pe 2pe 1jn 2jn 3jn jud rev".split(" ");
-function bibleUrl(bi,c){ return "https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book="+BIBLE_CODES[bi]+"&chap="+c; }
+const BIBLE_CODES="GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV".split(" ");
+function bibleUrl(bi,c){ return "https://bible.bskorea.or.kr/bible/NKRV/"+BIBLE_CODES[bi]+"."+c; }
 function readLinks(d){
   const a=[]; d.segs.forEach(g=>{ for(let c=g.from;c<=g.to;c++) a.push(`<a target="_blank" rel="noopener" href="${bibleUrl(g.b,c)}">${BOOKS[g.b][0]}${BOOKS[g.b][1]===1?"":" "+c+"장"}</a>`); });
   return `<div class="readlinks"><div class="lbl">📖 개역개정으로 본문 읽기 (대한성서공회)</div><div class="rl">${a.join("")}</div></div>`;
