@@ -163,6 +163,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--main);font-size:15px}
 .tabs2 button.on{background:#fff;color:var(--main);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .lbl2{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.readlinks{margin:-6px 0 14px}
+.readlinks .lbl{font-size:12px;font-weight:700;opacity:.85;margin-bottom:6px}
+.readlinks .rl{display:flex;flex-wrap:wrap;gap:6px}
+.readlinks a{display:inline-block;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.92);color:#1f3a5f;font-size:13px;font-weight:700;text-decoration:none;border:1px solid rgba(0,0,0,.06)}
+.readlinks a:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -933,6 +938,12 @@ function render(){ drawWho(); ({today:rToday,plan:rPlan,share:rShare,books:rBook
 
 function josa(w){ const c=w.charCodeAt(w.length-1)-0xAC00; return (c>=0&&c%28)?"을":"를"; }
 const BP_URL = "https://bibleproject.com/Korean/";
+const BIBLE_CODES="gen exo lev num deu jos jdg rut 1sa 2sa 1ki 2ki 1ch 2ch ezr neh est job psa pro ecc sng isa jer lam ezk dan hos jol amo oba jnh mic nam hab zep hag zec mal mat mrk luk jhn act rom 1co 2co gal eph php col 1th 2th 1ti 2ti tit phm heb jas 1pe 2pe 1jn 2jn 3jn jud rev".split(" ");
+function bibleUrl(bi,c){ return "https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book="+BIBLE_CODES[bi]+"&chap="+c; }
+function readLinks(d){
+  const a=[]; d.segs.forEach(g=>{ for(let c=g.from;c<=g.to;c++) a.push(`<a target="_blank" rel="noopener" href="${bibleUrl(g.b,c)}">${BOOKS[g.b][0]}${BOOKS[g.b][1]===1?"":" "+c+"장"}</a>`); });
+  return `<div class="readlinks"><div class="lbl">📖 개역개정으로 본문 읽기 (대한성서공회)</div><div class="rl">${a.join("")}</div></div>`;
+}
 function bpLink(bi){ return "https://www.youtube.com/results?search_query="+encodeURIComponent("바이블프로젝트 "+BOOKS[bi][0]+" 개요"); }
 function bpButtons(bi){
   return `<div class="bp"><div class="bp-t">🎬 바이블프로젝트로 ${BOOKS[bi][0]} 한눈에 보기</div>
@@ -981,6 +992,7 @@ function rToday(){
     <div class="card hero${d.ch?" xmas":""}">
       <h3>${d.ch?"🎄 "+CHALLENGE.title+" (베타)":"오늘의 통독"}</h3>
       <div class="range">${dayText(d)}</div>
+      ${readLinks(d)}
       <button class="checkbtn ${done?"done":""}" ${can?"":"disabled"} onclick="toggleDay(${VIEW})">${!can?"아직 읽을 날이 아니에요":done?"✓ 읽었어요! (취소하려면 누르기)":"다 읽었어요 ✓"}</button>
       <div class="stats">
         <div class="stat"><b>${myCount}</b><span>읽은 날</span></div>
