@@ -776,7 +776,7 @@ async function apiGet(q){
 }
 async function apiPost(o){
   try{
-    if(o.action==="memoSave") return await api("POST","/memo",{day:o.day,text:o.text});
+    if(o.action==="memoSave") return await api("POST","/memo",{day:o.day,text:o.text,priv:!!o.priv});
     if(o.action==="memoDelete") return await api("DELETE","/memo",{day:o.day,name:o.name});
     if(o.action==="alarmSave") return await api("POST","/alarm",{email:o.email,on:o.on,appUrl:o.appUrl});
     throw new ApiErr({code:"CLIENT_BAD_ACTION",message:"알 수 없는 요청"});
@@ -818,16 +818,13 @@ function myServerMemo(day){
 async function saveMemo(day){
   const m=me(), text=$("#memo").value.trim(), priv=$("#privChk").checked;
   if(!text){toast("내용을 입력해주세요");return;}
-  const wasShared = m.memo[day] && !m.memoPriv[day];
   m.memo[day]=text; m.memoPriv[day]=priv; m.memoTime[day]=Date.now(); delete m.draft[day];
   persist(); EDITING=false; drawMemo();
   if(!sheetURL()){ toast("저장했어요 (구글 시트 연결 전이라 이 기기에만 저장돼요)"); return; }
   try{
-    let j;
-    if(priv){ if(wasShared) j=await apiPost({action:"memoDelete",day}); else j={ok:true}; }
-    else j=await apiPost({action:"memoSave",day,text});
+    const j=await apiPost({action:"memoSave",day,text,priv});
     if(!j.ok){serverErr(j);return;}
-    toast(priv?"🔒 나만 보기로 저장했어요":"👥 저장하고 함께 나눴어요");
+    toast(priv?"🔒 비공개로 저장했어요 (담당 목사님만 볼 수 있어요)":"👥 저장하고 함께 나눴어요");
   }catch(e){ serverErr(); }
   RECENT=null; loadDayMemos(day);
 }
@@ -835,7 +832,7 @@ async function deleteMemo(day){
   const m=me(), srv=myServerMemo(day);
   if(!m.memo[day]&&!srv){ toast("삭제할 글이 없어요"); return; }
   if(!(await askConfirm("이 묵상 노트를 삭제할까요?\n삭제하면 되돌릴 수 없어요.","삭제",true))) return;
-  const onServer = !!srv || (m.memo[day] && !m.memoPriv[day]);
+  const onServer = !!srv || !!m.memo[day];
   if(onServer && sheetURL()){
     toast("삭제하는 중…");
     try{ const j=await apiPost({action:"memoDelete",day}); if(!j.ok){serverErr(j);return;} }
@@ -862,7 +859,7 @@ function drawMemo(){
   const m=me(), day=VIEW, saved=m.memo[day], priv=!!m.memoPriv[day];
   if(saved && !EDITING){
     box.innerHTML=`<h3>✍️ 나의 묵상 노트</h3>
-      <div style="margin-bottom:8px">${priv?'<span class="badge lock">🔒 나만 보기</span>':'<span class="badge">👥 함께 나누는 중</span>'} <span class="muted" style="font-size:12px">${timeText(m.memoTime[day])}</span></div>
+      <div style="margin-bottom:8px">${priv?'<span class="badge lock">🔒 비공개 · 담당 목사님만 봐요</span>':'<span class="badge">👥 함께 나누는 중</span>'} <span class="muted" style="font-size:12px">${timeText(m.memoTime[day])}</span></div>
       <div class="memotext">${esc(saved)}</div>
       <div class="actions"><button class="btn ghost sm" onclick="editMemo(${day})">✏️ 수정</button><button class="btn ghost sm" style="color:var(--warn)" onclick="deleteMemo(${day})">🗑️ 삭제</button></div>`;
     return;
@@ -870,15 +867,15 @@ function drawMemo(){
   const val = m.draft[day] ?? saved ?? "";
   box.innerHTML=`<h3>✍️ 나의 묵상 노트 ${EDITING?"— 수정 중":""}</h3>
     <textarea class="memo" id="memo" maxlength="1000" placeholder="오늘 마음에 남은 말씀, 적용 질문에 대한 나의 대답, 기도를 적어보세요.">${esc(val)}</textarea>
-    <label class="privbox"><input type="checkbox" id="privChk" ${saved?(priv?"checked":""):""}> 공유하지 않기 (나만 보기)</label>
+    <label class="privbox"><input type="checkbox" id="privChk" ${saved?(priv?"checked":""):""}> 공유하지 않기 (담당 목사님만 볼 수 있어요)</label>
     <div class="actions"><button class="btn sm" onclick="saveMemo(${day})">저장</button>${EDITING?`<button class="btn ghost sm" onclick="EDITING=false;delete me().draft[${day}];persist();drawMemo()">취소</button>`:""}</div>
-    <div class="saved" id="savedMsg">${sheetURL()?"체크하지 않으면 청년부 모두가 볼 수 있어요.":""}</div>`;
+    <div class="saved" id="savedMsg">${sheetURL()?"체크하지 않으면 청년부 모두가 볼 수 있어요. 체크하면 다른 청년들은 볼 수 없고, 담당 목사님(관리자)만 볼 수 있어요.":""}</div>`;
   const ta=$("#memo"); let mt;
   ta.oninput=()=>{clearTimeout(mt);mt=setTimeout(()=>{me().draft[day]=ta.value;persist();},400);};
 }
 function memoItem(x,showDay){
   const mine=x.name===S.me, d=DAYS[x.day];
-  return `<div class="mi"><div class="hd"><div><span class="avatar">${esc(x.name.slice(-2))}</span><b>${esc(x.name)}</b>${mine?' <span class="muted">(나)</span>':""}</div><span>${timeText(x.time)}</span></div>
+  return `<div class="mi"><div class="hd"><div><span class="avatar">${esc(x.name.slice(-2))}</span><b>${esc(x.name)}</b>${mine?' <span class="muted">(나)</span>':""}${x.priv?' <span class="badge lock" style="font-size:11px">🔒 비공개</span>':""}</div><span>${timeText(x.time)}</span></div>
     ${showDay&&d?`<div style="font-size:12px;color:var(--accent);font-weight:700;margin:2px 0 4px"><a href="#" style="color:inherit" onclick="VIEW=${x.day};go('today');return false">${dateText(d)} · ${dayText(d)}</a></div>`:""}
     <div class="memotext">${esc(x.text)}</div>
     ${mine?`<div class="actions" style="margin-top:6px"><button class="linkbtn" onclick="editMemo(${x.day})">✏️ 수정</button><button class="linkbtn del" onclick="deleteMemo(${x.day})">🗑️ 삭제</button></div>`:(AUTH.role==="admin"?`<div class="actions" style="margin-top:6px"><button class="linkbtn del" onclick="adminDeleteMemo(decodeURIComponent('${encodeURIComponent(x.name)}'),${x.day})">🛡️ 관리자 삭제</button></div>`:"")}
@@ -945,7 +942,14 @@ const BIBLE_CODES="GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR N
 function bibleUrl(bi,c){ return "https://bible.bskorea.or.kr/bible/NKRV/"+BIBLE_CODES[bi]+"."+c; }
 function readLinks(d){
   const a=[]; d.segs.forEach(g=>{ for(let c=g.from;c<=g.to;c++) a.push(`<a target="_blank" rel="noopener" href="${bibleUrl(g.b,c)}">${BOOKS[g.b][0]}${BOOKS[g.b][1]===1?"":" "+c+"장"}</a>`); });
-  return `<div class="readlinks"><div class="lbl">📖 개역개정으로 본문 읽기 (대한성서공회)</div><div class="rl">${a.join("")}</div></div>`;
+  return `<div class="readlinks"><div class="lbl">📖 개역개정으로 본문 읽기 (대한성서공회)</div><div class="rl">${a.join("")}</div></div>`+listenLinks(d);
+}
+/* 듣기: 유튜브 '공동체성경읽기'(드라마바이블) 채널 영상 찾기 */
+const PRS_CH="https://www.youtube.com/@PRS";
+function listenUrl(g){ const b=BOOKS[g.b]; return "https://www.youtube.com/results?search_query="+encodeURIComponent("공동체성경읽기 "+b[0]+(b[1]===1?"":" "+g.from+"장")); }
+function listenLinks(d){
+  const a=d.segs.map(g=>`<a target="_blank" rel="noopener" href="${listenUrl(g)}">▶ ${segText(g)} 듣기</a>`);
+  return `<div class="readlinks"><div class="lbl">🎧 귀로 듣기 (유튜브 ‘공동체성경읽기’ 드라마바이블)</div><div class="rl">${a.join("")}<a target="_blank" rel="noopener" href="${PRS_CH}">채널 바로가기</a></div></div>`;
 }
 function bpLink(bi){ return "https://www.youtube.com/results?search_query="+encodeURIComponent("바이블프로젝트 "+BOOKS[bi][0]+" 개요"); }
 function bpButtons(bi){
