@@ -366,6 +366,20 @@ async function route(req) {
     return { ok: true, name: p.n, role: p.r, exp: p.exp };
   }
 
+  // ---- 비공개 묵상 ----
+// "공유하지 않기"로 저장한 글은 시트에 "[비공개] "를 붙여 저장해요.
+// 서버가 걸러서, 비공개 글은 쓴 사람 본인과 관리자에게만 보내요.
+const PRIV_MARK = "[비공개] ";
+const PRIV_RE = /^(\s*\[비공개\]\s*)+/;
+function visibleMemos(list, p) {
+  const isAdmin = p && p.r === "admin";
+  return (Array.isArray(list) ? list : []).map((x) => {
+    const t = String(x.text || "");
+    const priv = PRIV_RE.test(t);
+    return { ...x, text: priv ? t.replace(PRIV_RE, "") : t, priv };
+  }).filter((x) => !x.priv || isAdmin || x.name === p.n);
+}
+
   // ---- 읽기 (회원) ----
   if (m === "GET" && path === "rows") {
     requireMember(req);
@@ -373,15 +387,15 @@ async function route(req) {
     return { ok: true, rows: r.rows };
   }
   if (m === "GET" && path === "memos") {
-    requireMember(req);
+    const p = requireMember(req);
     const r = await callGas("memos", { day: vDay(url.searchParams.get("day")) });
-    return { ok: true, memos: r.memos };
+    return { ok: true, memos: visibleMemos(r.memos, p) };
   }
   if (m === "GET" && path === "recent") {
-    requireMember(req);
+    const p = requireMember(req);
     const lim = Math.min(Math.max(parseInt(url.searchParams.get("limit") || "80", 10) || 80, 1), 200);
-    const r = await callGas("recent", { limit: lim });
-    return { ok: true, memos: r.memos };
+    const r = await callGas("recent", { limit: 200 });
+    return { ok: true, memos: visibleMemos(r.memos, p).slice(0, lim) };
   }
 
   // ---- 쓰기 (본인만) — 이름은 항상 토큰에서 가져옴 ----
@@ -394,9 +408,10 @@ async function route(req) {
   if (m === "POST" && path === "memo") {
     const p = requireMember(req);
     const b = await readBody(req);
-    const text = String(b.text || "").trim().slice(0, 1000);
+    const text = String(b.text || "").replace(PRIV_RE, "").trim().slice(0, 1000);
     if (!text) throw new ApiError(400, "EMPTY_MEMO", "내용을 입력해주세요.");
-    await callGas("memoSave", { name: p.n, day: vDay(b.day), text });
+    const priv = b.priv === true;
+    await callGas("memoSave", { name: p.n, day: vDay(b.day), text: (priv ? PRIV_MARK : "") + text });
     return { ok: true };
   }
   if (m === "DELETE" && path === "memo") {
