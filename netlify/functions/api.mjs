@@ -16,6 +16,8 @@ export const config = { path: "/api/*" };
 
 const VERSION = "2026-12-12";
 const TOKEN_DAYS = 60;
+// 2027년 새 출발(2026-12-25)에 계정을 모두 지웠어요. 이 시각보다 먼저 받은 로그인은 더 이상 쓸 수 없어요.
+const TOKENS_VALID_FROM = Date.parse("2026-12-25T11:45:00Z");
 const GAS_TIMEOUT_MS = 9000;
 const MAX_DAY = 400;
 
@@ -110,6 +112,7 @@ function readToken(req) {
   if (!safeEqual(sig, expect)) return null;
   let p; try { p = JSON.parse(fromB64u(body).toString("utf8")); } catch { return null; }
   if (!p || !p.n || !p.exp || Date.now() > p.exp) return null;
+  if (!p.iat || p.iat < TOKENS_VALID_FROM) return null;
   return p; // { n: 이름, r: "member"|"admin", exp }
 }
 function requireMember(req) {
@@ -123,7 +126,7 @@ function requireAdmin(req) {
   return p;
 }
 function issue(name, role) {
-  return signToken({ n: name, r: role, exp: Date.now() + TOKEN_DAYS * 86400000 });
+  return signToken({ n: name, r: role, iat: Date.now(), exp: Date.now() + TOKEN_DAYS * 86400000 });
 }
 
 /* PIN 해시: scrypt(pin, salt + SESSION_SECRET) — 시트에는 해시와 salt만 저장 */
