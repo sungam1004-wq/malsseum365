@@ -990,14 +990,14 @@ function bpButtons(bi){
     <div class="bp-d">애니메이션 영상(약 6~8분)으로 책 전체의 흐름과 구조를 먼저 보고 읽으면 훨씬 잘 이해돼요.</div>
     <div class="actions"><a class="btn sm" target="_blank" rel="noopener" href="${bpLink(bi)}">▶ 유튜브에서 ${BOOKS[bi][0]} 개요 영상 보기</a><a class="btn ghost sm" target="_blank" rel="noopener" href="${BP_URL}">바이블프로젝트 한국어 홈</a></div></div>`;
 }
-function bookCard(bi,open){
+function bookCard(bi,open,noBp){
   const b=BOOKS[bi], c=GROUPS[b[2]];
   return `<div class="card">
     <div class="bookhead"><div class="t"><span class="tag" style="background:${c}">${b[2]}</span>${b[0]}</div><span class="muted">${b[1]}장</span></div>
     <div class="sec"><div class="lbl">책의 시대적 배경</div><p>${b[3]}</p></div>
     <div class="sec"><div class="lbl">책 전체 해설</div><p>${b[4]}</p></div>
     <div class="sec"><div class="lbl">책의 핵심 구절</div><p>${b[5]}</p></div>
-    ${bpButtons(bi)}
+    ${noBp?"":bpButtons(bi)}
   </div>`;
 }
 
@@ -1040,7 +1040,7 @@ function rToday(){
         ${readers!==null?`<div class="stat"><b>${readers}</b><span>이 날 읽은 사람</span></div>`:""}
       </div>
     </div>
-    ${startBooks.map(bi=>`<div class="newbook">${d.ch?`🎄 <b>${CHALLENGE.title}</b> — 오늘은 <b>${CHALLENGE.ranges[0][0]}장</b>부터 매일 한 장씩, 성탄 전야에 24장으로 완독해요!`:`📖 오늘부터 <b>${BOOKS[bi][0]}</b>${josa(BOOKS[bi][0])} 읽기 시작해요!`}</div>${bookCard(bi)}`).join("")}
+    ${startBooks.map(bi=>`<div class="newbook">${d.ch?`🎄 <b>${CHALLENGE.title}</b> — 오늘은 <b>${CHALLENGE.ranges[0][0]}장</b>부터 매일 한 장씩, 성탄 전야에 24장으로 완독해요!`:`📖 오늘부터 <b>${BOOKS[bi][0]}</b>${josa(BOOKS[bi][0])} 읽기 시작해요!`}</div>${bookCard(bi,false,true)}`).join("")}
     ${dy?`<div class="card">
       <h3>📜 오늘 본문 이해하기</h3>
       <div class="sec" style="margin-top:4px"><div class="lbl">시대적 상황</div><p>${dy[0]}</p></div>
