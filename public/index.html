@@ -132,6 +132,10 @@ input.txt{width:100%;padding:12px 14px;border:1px solid var(--line);border-radiu
 .versepop .vp-all a{display:block;padding:7px 8px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
 .versepop .vp-all a b{display:inline-block;width:44px;color:var(--accent)}
 .versepop .vp-all a.on{background:#fff3dd;border-radius:8px}
+.bptop{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.bptop a{display:block;text-align:center;background:#d93a3a;color:#fff;font-weight:800;font-size:16px;padding:14px 12px;border-radius:14px;text-decoration:none;box-shadow:0 4px 12px rgba(217,58,58,.25)}
+.bptop a span{font-weight:600;font-size:13px;opacity:.9}
+.bptop a:active{transform:scale(.98)}
 .overlay{position:fixed;inset:0;background:rgba(20,30,40,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px 20px 34px}
 .sheet .close{float:right;font-size:22px;color:var(--sub);margin:-6px -4px 0 0}
@@ -978,6 +982,9 @@ function listenLinks(d){
   return `<div class="readlinks"><div class="lbl">🎧 귀로 듣기 (유튜브 ‘공동체성경읽기’ 드라마바이블)</div><div class="rl">${a.join("")}<a target="_blank" rel="noopener" href="${PRS_CH}">채널 바로가기</a></div></div>`;
 }
 function bpLink(bi){ return "https://www.youtube.com/results?search_query="+encodeURIComponent("바이블프로젝트 "+BOOKS[bi][0]+" 개요"); }
+function bpTop(d){ if(!d) return "";
+  const bs=[...new Set(d.segs.map(g=>g.b))];
+  return `<div class="bptop">${bs.map(bi=>`<a target="_blank" rel="noopener" href="${bpLink(bi)}">▶ ${BOOKS[bi][0]} 개요 살펴보기 <span>(바이블프로젝트)</span></a>`).join("")}</div>`; }
 function bpButtons(bi){
   return `<div class="bp"><div class="bp-t">🎬 바이블프로젝트로 ${BOOKS[bi][0]} 한눈에 보기</div>
     <div class="bp-d">애니메이션 영상(약 6~8분)으로 책 전체의 흐름과 구조를 먼저 보고 읽으면 훨씬 잘 이해돼요.</div>
@@ -1009,13 +1016,12 @@ function rToday(){
   const readers = REMOTE ? REMOTE.filter(r=>r.days.includes(VIEW)).length : null;
   let banner="";
   if(t.mode==="gap") banner=`<div class="banner blue">🎄 누가복음 챌린지가 끝났어요! ${chDone>=CH_N?"완독을 축하해요 🎉 ":""}메리 크리스마스! ${START_YEAR}년 1월 1일부터 성경 1독이 시작돼요.</div>`;
-  else if(t.mode==="before") banner=`<div class="banner blue">📅 ${DAYS[0].date.getMonth()+1}월 ${DAYS[0].date.getDate()}일에 통독이 시작돼요. 미리 일정과 66권 해설을 둘러보세요!</div>`;
   else if(t.mode==="sunday") banner=`<div class="banner">⛪ 오늘은 주일, 통독 쉬는 날이에요. 예배 가운데 주님을 만나세요.${missed>0?` 밀린 분량(${missed}일)이 있다면 오늘 따라잡아도 좋아요.`:""}</div>`;
   else if(t.mode==="after") banner=`<div class="banner blue">🎉 ${START_YEAR}년 통독 일정이 모두 끝났어요. 한 해 동안 수고 많았습니다!</div>`;
   else if(missed>1 && VIEW===t.idx) banner=`<div class="banner">밀린 날이 ${missed-(done?0:1)}일 있어요. <a href="#" onclick="PLAN_FILTER='missed';go('plan');return false" style="color:inherit;font-weight:700">통독표에서 보기 →</a></div>`;
   $("#app").innerHTML = `
     ${cryBanner()}
-    ${homeBanner()}
+    ${bpTop(DAYS[VIEW])}
     ${banner}
     <div class="datebar">
       <button class="navbtn" ${VIEW<=0?"disabled":""} onclick="VIEW--;EDITING=false;rToday()">‹</button>
