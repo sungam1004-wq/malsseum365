@@ -979,7 +979,7 @@ const PRS_CH="https://www.youtube.com/@PRS";
 function listenUrl(g){ const b=BOOKS[g.b]; return "https://www.youtube.com/results?search_query="+encodeURIComponent("공동체성경읽기 "+b[0]+(b[1]===1?"":" "+g.from+"장")); }
 function listenLinks(d){
   const a=d.segs.map(g=>`<a target="_blank" rel="noopener" href="${listenUrl(g)}">▶ ${segText(g)} 듣기</a>`);
-  return `<div class="readlinks"><div class="lbl">🎧 귀로 듣기 (유튜브 ‘공동체성경읽기’ 드라마바이블)</div><div class="rl">${a.join("")}<a target="_blank" rel="noopener" href="${PRS_CH}">채널 바로가기</a></div></div>`;
+  return `<div class="readlinks"><div class="lbl">🎧 귀로 듣기 (유튜브 ‘공동체성경읽기’ 드라마바이블)</div><div class="rl">${a.join("")}</div></div>`;
 }
 function bpLink(bi){ return "https://www.youtube.com/results?search_query="+encodeURIComponent("바이블프로젝트 "+BOOKS[bi][0]+" 개요"); }
 function bpTop(d){ if(!d) return "";
