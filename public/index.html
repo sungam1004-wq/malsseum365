@@ -202,8 +202,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--main);font-size:15px}
 const APP_URL = "";         // 청년들이 들어올 앱 주소 (예: https://○○○.netlify.app)
 const START_YEAR = 2027;     // 통독하는 해 (1월 1일 시작, 주일 제외)
 /* 🎄 대강절 누가복음 챌린지 (베타) — 주일 포함, 1독 계획 앞에 붙습니다. 끝나면 CHALLENGE = null 로 바꾸면 사라져요 */
-const CHALLENGE = { title:"대강절 누가복음 챌린지", start:"2026-12-12",
-  ranges:[[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24]] }; // 12/12=12장 … 12/24=24장
+const CHALLENGE = null; // 2026년 대강절 누가복음 챌린지 끝 (2026-12-25 초기화)
 /* ===================================================================== */
 
 
@@ -666,6 +665,12 @@ function todayInfo(){
 }
 
 /* ---------------- 저장소 ---------------- */
+/* 2027년 새 출발: 이 기기에 남아 있던 예전 기록(체크·묵상·로그인)을 한 번만 지워요 */
+const DATA_SEASON="2027-new-start";
+try{ if(localStorage.getItem("bible365_season")!==DATA_SEASON){
+  const keep={"bible365_appurl":1};
+  Object.keys(localStorage).filter(k=>k.indexOf("bible365")===0&&!keep[k]).forEach(k=>localStorage.removeItem(k));
+  localStorage.setItem("bible365_season",DATA_SEASON); } }catch(e){}
 const LS="bible365_"+START_YEAR;
 let S; try{S=JSON.parse(localStorage.getItem(LS))||{};}catch(e){S={};}
 S.users=S.users||{}; S.me=S.me||"";
@@ -1493,7 +1498,7 @@ const GS_CODE = `// 말씀365 — 구글 시트 백엔드 (Apps Script)
 var VERSION = '2026-12-12';
 var SHEET_NAME = '통독기록';
 var START_YEAR = 2027;                        // 통독하는 해
-var CH_START = '2026-12-12', CH_DAYS = 13;    // 대강절 누가복음 챌린지 (주일 포함). 없애려면 CH_DAYS = 0
+var CH_START = '2026-12-12', CH_DAYS = 0;     // 대강절 누가복음 챌린지 (주일 포함). 없애려면 CH_DAYS = 0
 var CRY = '통독하지 않으셔서 예수님이 지금 울고 계세요ㅜㅜ 함께 성경 읽어볼까요?';
 
 /* ------------------------------------------------------------------ */
