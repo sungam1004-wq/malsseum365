@@ -1016,9 +1016,8 @@ function rToday(){
   const readers = REMOTE ? REMOTE.filter(r=>r.days.includes(VIEW)).length : null;
   let banner="";
   if(t.mode==="gap") banner=`<div class="banner blue">🎄 누가복음 챌린지가 끝났어요! ${chDone>=CH_N?"완독을 축하해요 🎉 ":""}메리 크리스마스! ${START_YEAR}년 1월 1일부터 성경 1독이 시작돼요.</div>`;
-  else if(t.mode==="sunday") banner=`<div class="banner">⛪ 오늘은 주일, 통독 쉬는 날이에요. 예배 가운데 주님을 만나세요.${missed>0?` 밀린 분량(${missed}일)이 있다면 오늘 따라잡아도 좋아요.`:""}</div>`;
+  else if(t.mode==="sunday") banner=`<div class="banner">⛪ 오늘은 주일, 통독 쉬는 날이에요. 예배 가운데 주님을 만나세요.${missed>0?` 밀린 분량(${missed}일)이 있다면 아래에서 체크하며 따라잡아도 좋아요.`:""}</div>`;
   else if(t.mode==="after") banner=`<div class="banner blue">🎉 ${START_YEAR}년 통독 일정이 모두 끝났어요. 한 해 동안 수고 많았습니다!</div>`;
-  else if(missed>1 && VIEW===t.idx) banner=`<div class="banner">밀린 날이 ${missed-(done?0:1)}일 있어요. <a href="#" onclick="PLAN_FILTER='missed';go('plan');return false" style="color:inherit;font-weight:700">통독표에서 보기 →</a></div>`;
   $("#app").innerHTML = `
     ${cryBanner()}
     <div id="adminPend"></div>
@@ -1033,7 +1032,7 @@ function rToday(){
       <h3>${d.ch?"🎄 "+CHALLENGE.title+" (베타)":"오늘의 통독"}</h3>
       <div class="range">${dayText(d)}</div>
       ${readLinks(d)}
-      <button class="checkbtn ${done?"done":""}" ${can?"":"disabled"} onclick="toggleDay(${VIEW})">${!can?"아직 읽을 날이 아니에요":done?"✓ 읽었어요! (취소하려면 누르기)":"다 읽었어요 ✓"}</button>
+      <button class="checkbtn ${done?"done":""}" ${can?"":"disabled"} onclick="toggleDay(${VIEW})">${!can?"아직 읽을 날이 아니에요":done?"✓ 읽었어요! (취소하려면 누르기)":VIEW<t.idx?"이 날 분량 다 읽었어요 ✓":"다 읽었어요 ✓"}</button>
       <div class="stats">
         <div class="stat"><b>${myCount}</b><span>읽은 날</span></div>
         ${d.ch?`<div class="stat"><b>${chDone}/${CH_N}</b><span>누가복음 챌린지</span></div>`:`<div class="stat"><b>${Math.round(planDone/PLAN_N*1000)/10}%</b><span>1독 진도</span></div>`}
@@ -1041,6 +1040,7 @@ function rToday(){
         ${readers!==null?`<div class="stat"><b>${readers}</b><span>이 날 읽은 사람</span></div>`:""}
       </div>
     </div>
+    ${catchCard(t)}
     ${startBooks.map(bi=>`<div class="newbook">${d.ch?`🎄 <b>${CHALLENGE.title}</b> — 오늘은 <b>${CHALLENGE.ranges[0][0]}장</b>부터 매일 한 장씩, 성탄 전야에 24장으로 완독해요!`:`📖 오늘부터 <b>${BOOKS[bi][0]}</b>${josa(BOOKS[bi][0])} 읽기 시작해요!`}</div>${bookCard(bi,false,true)}`).join("")}
     ${dy?`<div class="card">
       <h3>📜 오늘 본문 이해하기</h3>
@@ -1062,17 +1062,34 @@ function rToday(){
   drawMemo(); drawShared(); loadDayMemos(VIEW); dailyPopups(); refreshPending();
 }
 
+/* 지난 날 체크: 날짜가 지났어도 '오늘' 화면에서 바로 체크할 수 있어요 */
+let CATCH_ALL=false;
+function catchCard(t){
+  if(VIEW!==t.idx) return "";
+  const set=new Set(me().days), L=DAYS.filter(d=>d.i<=t.avail&&!set.has(d.i)&&!(t.mode==="normal"&&d.i===t.idx));
+  if(!L.length) return "";
+  const show=CATCH_ALL?L:L.slice(0,5);
+  return `<div class="card"><h3>📌 지난 통독 체크하기 <span class="muted" style="font-weight:600">${L.length}일 남음</span></h3>
+    <p class="muted" style="margin:2px 0 8px">날짜가 지났어도 읽었다면 체크할 수 있어요. 본문을 누르면 그날로 이동해요.</p>
+    ${show.map(d=>`<div class="row"><div class="dd" onclick="VIEW=${d.i};go('today')"><b>${d.date.getMonth()+1}/${d.date.getDate()}</b> ${WD[d.date.getDay()]}</div>
+      <div class="rg" onclick="VIEW=${d.i};go('today')">${dayText(d)}</div>
+      <button class="btn sm" onclick="toggleDay(${d.i})">읽었어요 ✓</button></div>`).join("")}
+    ${L.length>5?`<button class="btn ghost full" style="margin-top:10px" onclick="CATCH_ALL=!CATCH_ALL;rToday()">${CATCH_ALL?"접기":`나머지 ${L.length-5}일 더 보기`}</button>`:""}</div>`;
+}
+let PLAN_STAY=false;
 function toggleDay(i){
   const t=todayInfo(); if(i>t.avail) return;
+  const y=window.scrollY; PLAN_STAY=true;
   const m=me(), k=m.days.indexOf(i);
-  if(k>=0) m.days.splice(k,1); else { m.days.push(i); m.days.sort((a,b)=>a-b); toast("잘했어요! 오늘도 말씀과 함께 🙌"); }
+  if(k>=0) m.days.splice(k,1); else { m.days.push(i); m.days.sort((a,b)=>a-b); toast(t.mode==="normal"&&i===t.idx?"잘했어요! 오늘도 말씀과 함께 🙌":`${DAYS[i].date.getMonth()+1}월 ${DAYS[i].date.getDate()}일 통독을 체크했어요 🙌`); }
   persist(); schedulePush(); render();
+  PLAN_STAY=false; window.scrollTo(0,y);
 }
 
 function rPlan(){
   const t=todayInfo(), set=new Set(me().days);
   const missedN=DAYS.filter(d=>d.i<=t.avail&&!set.has(d.i)).length;
-  let html=`<h2 class="page">통독표</h2><div class="pdesc">${CH_N?`🎄 ${CHALLENGE.title} ${CH_N}일(주일 포함) → `:""}${START_YEAR}년 주일 제외 ${PLAN_N}일 · 날짜를 누르면 그날 본문으로 이동</div>
+  let html=`<h2 class="page">통독표</h2><div class="pdesc">${CH_N?`🎄 ${CHALLENGE.title} ${CH_N}일(주일 포함) → `:""}${START_YEAR}년 주일 제외 ${PLAN_N}일 · 날짜를 누르면 그날 본문으로 이동 · 지난 날도 오른쪽 네모를 눌러 체크할 수 있어요</div>
   <div class="filters">
     <button class="chip ${PLAN_FILTER==="all"?"on":""}" onclick="PLAN_FILTER='all';rPlan()">전체</button>
     <button class="chip ${PLAN_FILTER==="missed"?"on":""}" onclick="PLAN_FILTER='missed';rPlan()">밀린 날 ${missedN}</button>
@@ -1095,7 +1112,7 @@ function rPlan(){
   });
   if(PLAN_FILTER==="missed"&&missedN===0) html+=`<div class="card" style="text-align:center">밀린 날이 없어요! 정말 잘하고 있어요 👏</div>`;
   $("#app").innerHTML=html;
-  if(PLAN_FILTER==="all") setTimeout(()=>document.getElementById("d"+Math.max(t.idx,0))?.scrollIntoView({block:"center"}),30);
+  if(PLAN_FILTER==="all"&&!PLAN_STAY) setTimeout(()=>document.getElementById("d"+Math.max(t.idx,0))?.scrollIntoView({block:"center"}),30);
 }
 
 function rBooks(){
@@ -1357,7 +1374,7 @@ function drawVerse(){
   </div></div>`;
 }
 function closeVerse(){ const o=document.querySelector("#modal .overlay"); if(o) o.remove(); cryPopup(); }
-function dailyPopups(){ if(!versePopup(false)) cryPopup(); }
+function dailyPopups(){ if(PLAN_STAY) return; if(!versePopup(false)) cryPopup(); }
 /* 앱을 켜둔 채 날이 바뀌면, 다시 열 때 새로 불러와서 오늘 분량과 이번 주 암송으로 바꿔요 */
 const OPENED_ON=new Date().toDateString();
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && new Date().toDateString()!==OPENED_ON) location.reload(); });
