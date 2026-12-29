@@ -1021,6 +1021,7 @@ function rToday(){
   else if(missed>1 && VIEW===t.idx) banner=`<div class="banner">밀린 날이 ${missed-(done?0:1)}일 있어요. <a href="#" onclick="PLAN_FILTER='missed';go('plan');return false" style="color:inherit;font-weight:700">통독표에서 보기 →</a></div>`;
   $("#app").innerHTML = `
     ${cryBanner()}
+    <div id="adminPend"></div>
     ${bpTop(DAYS[VIEW])}
     ${banner}
     <div class="datebar">
@@ -1058,7 +1059,7 @@ function rToday(){
     <div class="card" id="sharedBox"></div>
     ${otherBooks.length?`<div class="chips">${otherBooks.map(bi=>`<button class="chip" onclick="openBook(${bi})">📚 ${BOOKS[bi][0]} 책 소개 · 바이블프로젝트 영상</button>`).join("")}</div>`:""}
   `;
-  drawMemo(); drawShared(); loadDayMemos(VIEW); dailyPopups();
+  drawMemo(); drawShared(); loadDayMemos(VIEW); dailyPopups(); refreshPending();
 }
 
 function toggleDay(i){
@@ -1492,12 +1493,36 @@ async function adminUsers(){
     const j=await api("GET","/admin/users");
     $("#modal").innerHTML=`<div class="overlay" onclick="if(event.target===this)this.remove()"><div class="sheet">
       <button class="close" onclick="this.closest('.overlay').remove()">✕</button>
-      <h3 style="font-size:18px">👥 등록된 사용자 ${j.users.length}명</h3>
-      <p class="muted">PIN을 잊은 사람은 ‘PIN 초기화’ 후 같은 이름으로 다시 등록하면 돼요. 읽은 기록과 묵상은 그대로 남아요.</p>
-      ${j.users.map(u=>`<div class="rank" style="margin-top:6px"><div class="nm"><b>${esc(u.name)}</b><div class="muted">${u.created?new Date(u.created).toLocaleDateString("ko-KR")+" 등록":""}</div></div>
-        <button class="btn ghost sm" onclick="adminReset(decodeURIComponent('${encodeURIComponent(u.name)}'))">PIN 초기화</button></div>`).join("")||"<p>아직 없어요.</p>"}
+      ${(()=>{ const pend=j.users.filter(u=>u.status==="pending"), ok=j.users.filter(u=>u.status!=="pending"); ADMIN_PENDING=pend.length; drawAdminPend();
+        const enc=n=>encodeURIComponent(n);
+        return `<h3 style="font-size:18px">🙋 가입 승인 대기 ${pend.length}명</h3>
+      ${pend.map(u=>`<div class="rank" style="margin-top:6px;background:#fff8e8"><div class="nm"><b>${esc(u.name)}</b><div class="muted">${u.created?new Date(u.created).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})+" 신청":""}</div></div>
+        <button class="btn sm" onclick="adminApprove(decodeURIComponent('${enc(u.name)}'))">✅ 승인</button>
+        <button class="btn ghost sm" style="margin-left:4px" onclick="adminReject(decodeURIComponent('${enc(u.name)}'))">거절</button></div>`).join("")||'<p class="muted">기다리는 사람이 없어요.</p>'}
+      <h3 style="font-size:18px;margin-top:18px">👥 승인된 사용자 ${ok.length}명</h3>
+      <p class="muted">PIN을 잊은 사람은 ‘PIN 초기화’ 후 같은 이름으로 다시 등록하면 돼요. 읽은 기록과 묵상은 그대로 남아요. (다시 등록하면 승인을 한 번 더 해줘야 해요.)</p>
+      ${ok.map(u=>`<div class="rank" style="margin-top:6px"><div class="nm"><b>${esc(u.name)}</b><div class="muted">${u.created?new Date(u.created).toLocaleDateString("ko-KR")+" 등록":""}</div></div>
+        <button class="btn ghost sm" onclick="adminReset(decodeURIComponent('${enc(u.name)}'))">PIN 초기화</button></div>`).join("")||"<p>아직 없어요.</p>"}`; })()}
     </div></div>`;
   }catch(e){ showErr(e); }
+}
+async function adminApprove(name){
+  try{ await api("POST","/admin/approve",{name}); toast(`${name} 님을 승인했어요 ✅`); adminUsers(); }catch(e){ showErr(e); }
+}
+async function adminReject(name){
+  if(!(await askConfirm(`${name} 님의 가입 신청을 거절할까요?\n신청 정보가 지워지고, 다시 신청할 수 있어요.`,"거절",true))) return;
+  try{ await api("POST","/admin/reset-user",{name}); toast("거절했어요"); adminUsers(); }catch(e){ showErr(e); }
+}
+/* 관리자: 승인 대기 알림 */
+let ADMIN_PENDING=0, ADMIN_PEND_AT=0;
+function drawAdminPend(){ const b=$("#adminPend"); if(!b) return;
+  b.innerHTML=ADMIN_PENDING>0?`<div class="banner" style="cursor:pointer;background:#fff3dd;border-color:#f0dcb4" onclick="adminUsers()">🙋 가입 승인을 기다리는 사람이 <b>${ADMIN_PENDING}명</b> 있어요 <b>→ 확인하기</b></div>`:""; }
+async function refreshPending(){
+  if(AUTH.role!=="admin"){ return; }
+  if(Date.now()-ADMIN_PEND_AT<60000){ drawAdminPend(); return; }
+  ADMIN_PEND_AT=Date.now();
+  try{ const j=await api("GET","/admin/users"); ADMIN_PENDING=j.users.filter(u=>u.status==="pending").length; }catch(e){}
+  drawAdminPend();
 }
 async function adminReset(name){
   if(!(await askConfirm(`${name} 님의 PIN을 초기화할까요?\n같은 이름으로 새 PIN을 등록하게 돼요.`,"초기화",true))) return;
@@ -1533,13 +1558,24 @@ function showLogin(mode){
   setTimeout(()=>{ const n=$("#nameIn"); (n&&n.value?$("#pinIn"):n)?.focus(); },50);
   $("#login").querySelectorAll("input").forEach(i=>i.addEventListener("keydown",e=>{ if(e.key==="Enter") $("#loginBtn").click(); }));
 }
-function loginErr(e){ const b=$("#loginErr"); if(b) b.innerHTML=errHtml(e); LAST_ERR=e; }
+function showPending(name){
+  $("#login").innerHTML=`<div class="login"><div class="box" style="text-align:center">
+    <div style="font-size:48px;margin:6px 0">🙏</div>
+    <h1 style="font-size:22px">가입 신청을 보냈어요!</h1>
+    <p class="verse" style="margin-top:10px"><b>${esc(name)}</b> 님, 담당 목사님이 승인하면 바로 들어올 수 있어요.<br>승인되면 ‘들어가기’에서 이름과 PIN으로 들어와 주세요.</p>
+    <button class="btn full" style="margin-top:16px" onclick="showLogin()">들어가기 화면으로</button>
+  </div></div>`;
+}
+function loginErr(e){ const b=$("#loginErr"); if(!b) return; LAST_ERR=e;
+  b.innerHTML = e&&e.code==="PENDING_APPROVAL" ? `<div class="banner" style="margin:12px 0 0;background:#fff8e8;border-color:#f0dcb4">⏳ <b>아직 승인 전이에요.</b><br>담당 목사님이 승인하면 들어올 수 있어요. 조금만 기다려 주세요!</div>` : errHtml(e); }
 async function doLogin(){
   const name=$("#nameIn").value.trim(), pin=$("#pinIn").value.trim();
   if(!name||!pin){ loginErr(new ApiErr({code:"INPUT",message:"이름과 PIN을 입력해주세요."})); return; }
   $("#loginBtn").disabled=true;
-  try{ const j=await api("POST","/auth/login",{name,pin}); saveAuth({token:j.token,name:j.name,role:j.role}); enter(j.name); }
-  catch(e){ loginErr(e); if(e.code==="USER_NOT_FOUND"){ const n=name; showLogin("register"); $("#nameIn").value=n; loginErr(e); } }
+  const ac=$("#acIn")?$("#acIn").value.trim():"";
+  try{ const j=await api("POST","/auth/login",ac?{name,pin,adminCode:ac}:{name,pin}); saveAuth({token:j.token,name:j.name,role:j.role}); enter(j.name); if(j.role==="admin") toast("관리자로 승인하고 들어왔어요 🛡️"); }
+  catch(e){ loginErr(e); if(e.code==="USER_NOT_FOUND"){ const n=name; showLogin("register"); $("#nameIn").value=n; loginErr(e); }
+    if(e.code==="PENDING_APPROVAL"&&!$("#acIn")){ $("#loginErr").insertAdjacentHTML("beforeend",`<div style="margin-top:8px;font-size:13px"><a href="#" onclick="this.parentElement.innerHTML='<label class=lbl2>관리자 코드 (담당 목사님만)</label><input class=txt id=acIn type=password autocomplete=off placeholder=관리자코드>';$('#acIn').focus();return false" style="color:var(--sub)">담당 목사님(관리자)이신가요? 관리자 코드로 바로 들어가기</a></div>`); } }
   finally{ const b=$("#loginBtn"); if(b) b.disabled=false; }
 }
 async function doRegister(){
@@ -1547,7 +1583,9 @@ async function doRegister(){
   if(!name||!pin){ loginErr(new ApiErr({code:"INPUT",message:"이름과 PIN을 입력해주세요."})); return; }
   if(pin!==pin2){ loginErr(new ApiErr({code:"PIN_MISMATCH",message:"PIN 두 개가 서로 달라요."})); return; }
   $("#loginBtn").disabled=true;
-  try{ const j=await api("POST","/auth/register",{name,pin,groupCode}); saveAuth({token:j.token,name:j.name,role:j.role}); enter(j.name); }
+  try{ const j=await api("POST","/auth/register",{name,pin,groupCode});
+    if(j.pending){ showPending(j.name); return; }
+    saveAuth({token:j.token,name:j.name,role:j.role}); enter(j.name); }
   catch(e){ loginErr(e); }
   finally{ const b=$("#loginBtn"); if(b) b.disabled=false; }
 }
@@ -1604,6 +1642,7 @@ function doPost(e) {
       case 'userCreate': return json_(userCreate_(b));
       case 'userReset': return json_(userReset_(b.name));
       case 'users': return json_({ ok: true, users: users_() });
+      case 'userApprove': return json_(userApprove_(b.name));
       case 'alarmSave': return json_(alarmSave_(b));
       default: return json_({ ok: false, error: 'unknown_action' });
     }
@@ -1627,7 +1666,7 @@ function sheet_(name, header, textCols) {
 var H = {
   rec: ['이름', '읽은 날 수', '읽은 날 번호', '마지막 기록'],
   memo: ['이름', '날 번호', '묵상 내용', '수정 시각'],
-  user: ['이름', 'PIN 해시(수정 금지)', 'salt(수정 금지)', '등록일'],
+  user: ['이름', 'PIN 해시(수정 금지)', 'salt(수정 금지)', '등록일', '승인(대기/승인)'],
   alarm: ['이름', '이메일', '알림 켜짐', '앱 주소', '마지막 발송']
 };
 function recSheet_() { return sheet_(SHEET_NAME, H.rec, ['A', 'C']); }
@@ -1700,12 +1739,13 @@ function memoDelete_(b) {
 function userGet_(name) {
   var r = rows_(userSheet_()).filter(function (x) { return String(x[0]) === String(name); })[0];
   if (!r) return { ok: true, exists: false };
-  return { ok: true, exists: true, pinHash: String(r[1]), salt: String(r[2]) };
+  return { ok: true, exists: true, pinHash: String(r[1]), salt: String(r[2]), status: userStatus_(r) };
 }
 function userCreate_(b) {
   var sh = userSheet_(), name = String(b.name);
   if (findRow_(sh, function (r) { return String(r[0]) === name; }) > 0) return { ok: false, error: 'exists' };
-  sh.appendRow([name, String(b.pinHash), String(b.salt), new Date()]);
+  if (!sh.getRange(1, 5).getValue()) sh.getRange(1, 5).setValue(H.user[4]);
+  sh.appendRow([name, String(b.pinHash), String(b.salt), new Date(), b.status === 'pending' ? '대기' : '승인']);
   return { ok: true };
 }
 function userReset_(name) {
@@ -1717,8 +1757,18 @@ function userReset_(name) {
 }
 function users_() {
   return rows_(userSheet_()).filter(function (r) { return r[0]; }).map(function (r) {
-    return { name: String(r[0]), created: r[3] ? new Date(r[3]).getTime() : 0 };
+    return { name: String(r[0]), created: r[3] ? new Date(r[3]).getTime() : 0, status: userStatus_(r) };
   });
+}
+// 승인 칸이 비어 있으면(예전 가입자) 승인된 것으로 봐요.
+function userStatus_(r) { return String(r[4] || '').trim() === '대기' ? 'pending' : 'approved'; }
+function userApprove_(name) {
+  var sh = userSheet_();
+  var row = findRow_(sh, function (r) { return String(r[0]) === String(name); });
+  if (row < 0) return { ok: false, error: 'not_found' };
+  if (!sh.getRange(1, 5).getValue()) sh.getRange(1, 5).setValue(H.user[4]);
+  sh.getRange(row, 5).setValue('승인');
+  return { ok: true };
 }
 
 function alarmSave_(b) {
@@ -1788,6 +1838,33 @@ function setupDailyReminder() {
     if (t.getHandlerFunction() === 'sendReminders') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('sendReminders').timeBased().everyDays(1).atHour(21).inTimezone('Asia/Seoul').create();
+}
+
+/* ------------------------------------------------------------------ */
+/* 2027년 새 출발 초기화 (2026-12-25)                                   */
+/* reset2027: 통독기록·묵상나눔·사용자·알림 탭을 '백업2026_' 탭으로 복사한 뒤 */
+/*            제목 줄만 남기고 모두 지워요.                               */
+/* clear2027: 백업 없이 다시 한 번 지울 때 써요.                          */
+/* ------------------------------------------------------------------ */
+var RESET_TABS = ['통독기록', '묵상나눔', '사용자', '알림'];
+function reset2027() { return wipeTabs_(true); }
+function clear2027() { return wipeTabs_(false); }
+function wipeTabs_(backup) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), out = [];
+  RESET_TABS.forEach(function (n) {
+    var sh = ss.getSheetByName(n);
+    if (!sh) { out.push(n + ': 없음'); return; }
+    var last = sh.getLastRow(), cols = Math.max(sh.getLastColumn(), 1), rows = Math.max(last - 1, 0);
+    if (backup) {
+      var name = '백업2026_' + n;
+      if (ss.getSheetByName(name)) name += '_' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'MMdd_HHmm');
+      sh.copyTo(ss).setName(name);
+    }
+    if (rows > 0) sh.getRange(2, 1, rows, cols).clearContent();
+    out.push(n + ': ' + rows + '줄 지움' + (backup ? ' (백업함)' : ''));
+  });
+  Logger.log(out.join(' / '));
+  return out.join(' / ');
 }
 `;
 
