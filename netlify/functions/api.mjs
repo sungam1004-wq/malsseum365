@@ -339,6 +339,18 @@ async function route(req) {
       throw new ApiError(401, "WRONG_PIN", "PIN이 맞지 않아요.", "잊어버렸다면 담당 목사님께 PIN 초기화를 요청하세요.");
     }
     clearFail("login:" + name);
+    if (u.status === "pending") {
+      // 승인 전: 관리자 코드를 함께 넣은 경우(담당 목사님 본인)만 바로 승인하고 관리자로 들어가요.
+      const ac = env("ADMIN_CODE"), given = String(b.adminCode || "").trim();
+      if (ac && given) {
+        checkRate("admin:" + name);
+        if (!safeEqual(given, ac)) { noteFail("admin:" + name); throw new ApiError(403, "WRONG_ADMIN_CODE", "관리자 코드가 맞지 않아요."); }
+        clearFail("admin:" + name);
+        await callGas("userApprove", { name });
+        return { ok: true, token: issue(name, "admin"), name, role: "admin" };
+      }
+      throw new ApiError(403, "PENDING_APPROVAL", "아직 관리자 승인을 기다리고 있어요.", "담당 목사님이 승인하면 들어올 수 있어요. 조금만 기다려 주세요!");
+    }
     return { ok: true, token: issue(name, "member"), name, role: "member" };
   }
   if (m === "POST" && path === "auth/register") {
@@ -351,8 +363,9 @@ async function route(req) {
       throw new ApiError(403, "WRONG_GROUP_CODE", "청년부 입장 코드가 맞지 않아요.", "단톡방 공지의 입장 코드를 확인해주세요.");
     }
     const salt = crypto.randomBytes(16).toString("hex");
-    await callGas("userCreate", { name, salt, pinHash: hashPin(pin, salt) });
-    return { ok: true, token: issue(name, "member"), name, role: "member" };
+    await callGas("userCreate", { name, salt, pinHash: hashPin(pin, salt), status: "pending" });
+    // 가입 신청만 받아요. 관리자가 승인해야 로그인할 수 있어요.
+    return { ok: true, pending: true, name };
   }
   if (m === "POST" && path === "auth/admin") {
     const p = requireMember(req);
@@ -444,6 +457,12 @@ function visibleMemos(list, p) {
     requireAdmin(req);
     const b = await readBody(req);
     await callGas("userReset", { name: vName(b.name) });
+    return { ok: true };
+  }
+  if (m === "POST" && path === "admin/approve") {
+    requireAdmin(req);
+    const b = await readBody(req);
+    await callGas("userApprove", { name: vName(b.name) });
     return { ok: true };
   }
   if (m === "GET" && path === "admin/users") {
