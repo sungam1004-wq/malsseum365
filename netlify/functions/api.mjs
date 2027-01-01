@@ -385,6 +385,7 @@ async function route(req) {
   // ---- 비공개 묵상 ----
 // "공유하지 않기"로 저장한 글은 시트에 "[비공개] "를 붙여 저장해요.
 // 서버가 걸러서, 비공개 글은 쓴 사람 본인과 관리자에게만 보내요.
+const REACTS = ["❤️", "🙏", "👍", "😊", "😢"];
 const PRIV_MARK = "[비공개] ";
 const PRIV_RE = /^(\s*\[비공개\]\s*)+/;
 function visibleMemos(list, p) {
@@ -429,6 +430,15 @@ function visibleMemos(list, p) {
     const priv = b.priv === true;
     await callGas("memoSave", { name: p.n, day: vDay(b.day), text: (priv ? PRIV_MARK : "") + text });
     return { ok: true };
+  }
+  if (m === "POST" && path === "react") {          // 묵상 공감 (카톡처럼 한 글에 한 사람 하나)
+    const p = requireMember(req);
+    const b = await readBody(req);
+    const owner = vName(b.name), emoji = String(b.emoji || "");
+    if (emoji && !REACTS.includes(emoji)) throw new ApiError(400, "BAD_REACT", "쓸 수 없는 공감이에요.");
+    if (owner === p.n) throw new ApiError(400, "OWN_MEMO", "내 글에는 공감할 수 없어요.");
+    const r = await callGas("memoReact", { owner, day: vDay(b.day), name: p.n, emoji, admin: p.r === "admin" });
+    return { ok: true, reacts: r.reacts };
   }
   if (m === "DELETE" && path === "memo") {
     const p = requireMember(req);
