@@ -159,6 +159,19 @@ details summary{cursor:pointer;font-weight:700;color:var(--main);font-size:15px}
 .privbox{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:#444;cursor:pointer;user-select:none}
 .privbox input{width:20px;height:20px;accent-color:var(--main)}
 .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.mi .rx{margin-bottom:10px}
+.mi .hd .avatar{color:#fff}
+.rx{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.rx .rxc,.rx .rxadd{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:3px 11px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:14px;color:var(--ink)}
+.rx .rxc b{font-size:13px}
+.rx .rxc.on{background:#fff3dd;border-color:#e3b266}
+.rx .rxadd{color:var(--sub);font-size:13px;font-weight:600}
+.rx .rxw{font-size:12px;color:var(--sub);padding:6px 2px}
+.rxpick{position:absolute;left:0;bottom:calc(100% + 6px);display:flex;gap:2px;padding:5px 8px;background:#fff;border-radius:99px;box-shadow:0 6px 22px rgba(0,0,0,.2);z-index:20;animation:rxp .14s ease-out}
+.rxpick button{width:44px;height:44px;font-size:25px;border-radius:50%;line-height:1}
+.rxpick button.on{background:#fff3dd}
+@keyframes rxp{from{transform:translateY(6px) scale(.9);opacity:0}}
+.rxp{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:16px}
 .mi{border-top:1px solid var(--line);padding:14px 0 4px}
 .mi:first-of-type{border-top:none;padding-top:4px}
 .mi .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
@@ -816,7 +829,7 @@ async function loadDayMemos(day){
   if(!sheetURL()) return;
   try{ const j=await apiGet("action=memos&day="+day); if(!j.ok) throw 0; DAY_MEMOS[day]=j.memos?j.memos:"old"; }
   catch(e){ DAY_MEMOS[day]="err"; }
-  if(TAB==="today"&&VIEW===day) drawShared();
+  if(TAB==="today"&&VIEW===day){ drawShared(); rxRefresh(S.me,day); }
 }
 async function loadRecent(){
   if(!sheetURL()){RECENT="none";return;}
@@ -891,6 +904,7 @@ function drawMemo(){
     box.innerHTML=`<h3>✍️ 나의 묵상 노트</h3>
       <div style="margin-bottom:8px">${priv?'<span class="badge lock">🔒 비공개 · 담당 목사님만 봐요</span>':'<span class="badge">👥 함께 나누는 중</span>'} <span class="muted" style="font-size:12px">${timeText(m.memoTime[day])}</span></div>
       <div class="memotext">${esc(saved)}</div>
+      ${rxRow(myServerMemo(day)||{name:S.me,day})}
       <div class="actions"><button class="btn ghost sm" onclick="editMemo(${day})">✏️ 수정</button><button class="btn ghost sm" style="color:var(--warn)" onclick="deleteMemo(${day})">🗑️ 삭제</button></div>`;
     return;
   }
@@ -903,11 +917,52 @@ function drawMemo(){
   const ta=$("#memo"); let mt;
   ta.oninput=()=>{clearTimeout(mt);mt=setTimeout(()=>{me().draft[day]=ta.value;persist();},400);};
 }
+/* ---------------- 묵상 공감 (카톡처럼: 한 글에 하나, 다시 누르면 취소) ---------------- */
+const REACTS=["❤️","🙏","👍","😊","😢"], RXQ={};
+const rxKey=(n,d)=>n+"|"+d;
+function rxMemos(n,d){ return [DAY_MEMOS[d],RECENT].filter(Array.isArray).map(p=>p.find(y=>y.name===n&&y.day===d)).filter(Boolean); }
+function rxInner(x){
+  const rs=x.reacts||[], own=x.name===S.me, my=(rs.find(r=>r.n===S.me)||{}).e;
+  const chips=REACTS.map(e=>{ const c=rs.filter(r=>r.e===e).length; return c?`<button class="rxc${my===e?" on":""}" data-rx="${own?"who":"set"}" data-e="${e}" aria-label="${e} ${c}명">${e} <b>${c}</b></button>`:""; }).join("");
+  const names=rs.map(r=>r.n), who=names.length?`<button class="rxw" data-rx="who">${esc(names.slice(0,2).join(", "))}${names.length>2?` 외 ${names.length-2}명`:""}</button>`:"";
+  return chips+(own?"":`<button class="rxadd" data-rx="open" aria-label="공감하기">${rs.length?"☺+":"🤍 공감"}</button>`)+who;
+}
+function rxRow(x){ return x?`<div class="rx" data-n="${esc(x.name)}" data-d="${x.day}">${rxInner(x)}</div>`:""; }
+function rxRefresh(n,d){ const x=rxMemos(n,d)[0]; document.querySelectorAll(".rx").forEach(el=>{ if(el.dataset.n===n&&+el.dataset.d===d) el.innerHTML=x?rxInner(x):""; }); }
+function rxApply(n,d,rs){ rxMemos(n,d).forEach(x=>{ x.reacts=rs; }); rxRefresh(n,d); }
+async function rxSet(n,d,e){
+  const x=rxMemos(n,d)[0]; if(!x) return;
+  const old=x.reacts||[], my=(old.find(r=>r.n===S.me)||{}).e, want=my===e?"":e, k=rxKey(n,d);
+  rxApply(n,d,old.filter(r=>r.n!==S.me).concat(want?[{n:S.me,e:want}]:[]));
+  if(RXQ[k]){ RXQ[k].want=want; return; }          // 저장 중에 또 누르면 마지막 것만 저장
+  const q=RXQ[k]={want}; let sent, j, base=old;
+  try{ do{ sent=q.want; j=await api("POST","/react",{name:n,day:d,emoji:sent}); base=j.reacts||[]; }while(q.want!==sent); rxApply(n,d,base); }
+  catch(err){ rxApply(n,d,base); showErr(err,"공감 저장 실패"); }
+  delete RXQ[k];
+}
+function rxWho(n,d){
+  const x=rxMemos(n,d)[0]; if(!x||!(x.reacts||[]).length) return;
+  const box=document.createElement("div"); box.className="overlay";
+  box.innerHTML=`<div class="sheet"><button class="close" aria-label="닫기">✕</button><h3 style="font-size:18px">공감한 사람 ${x.reacts.length}명</h3>${REACTS.map(e=>x.reacts.filter(r=>r.e===e).map(r=>`<div class="rxp"><span>${e}</span>${esc(r.n)}${r.n===S.me?' <span class="muted" style="font-size:13px">(나)</span>':""}</div>`).join("")).join("")}</div>`;
+  box.onclick=e=>{ if(e.target===box||e.target.closest(".close")) box.remove(); };
+  document.body.appendChild(box);
+}
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-rx]"), open=document.querySelector(".rxpick"), el=b&&b.closest(".rx"), same=open&&el&&open.parentElement===el;
+  if(open) open.remove();
+  if(!b) return;
+  const n=el.dataset.n, d=+el.dataset.d, a=b.dataset.rx;
+  if(a==="who") rxWho(n,d);
+  else if(a==="set") rxSet(n,d,b.dataset.e);
+  else if(a==="open"&&!same){ const x=rxMemos(n,d)[0], my=((x&&x.reacts||[]).find(r=>r.n===S.me)||{}).e;
+    el.insertAdjacentHTML("beforeend",`<div class="rxpick">${REACTS.map(e=>`<button class="${my===e?"on":""}" data-rx="set" data-e="${e}">${e}</button>`).join("")}</div>`); }
+});
 function memoItem(x,showDay){
   const mine=x.name===S.me, d=DAYS[x.day];
   return `<div class="mi"><div class="hd"><div><span class="avatar">${esc(x.name.slice(-2))}</span><b>${esc(x.name)}</b>${mine?' <span class="muted">(나)</span>':""}${x.priv?' <span class="badge lock" style="font-size:11px">🔒 비공개</span>':""}</div><span>${timeText(x.time)}</span></div>
     ${showDay&&d?`<div style="font-size:12px;color:var(--accent);font-weight:700;margin:2px 0 4px"><a href="#" style="color:inherit" onclick="VIEW=${x.day};go('today');return false">${dateText(d)} · ${dayText(d)}</a></div>`:""}
     <div class="memotext">${esc(x.text)}</div>
+    ${rxRow(x)}
     ${mine?`<div class="actions" style="margin-top:6px"><button class="linkbtn" onclick="editMemo(${x.day})">✏️ 수정</button><button class="linkbtn del" onclick="deleteMemo(${x.day})">🗑️ 삭제</button></div>`:(AUTH.role==="admin"?`<div class="actions" style="margin-top:6px"><button class="linkbtn del" onclick="adminDeleteMemo(decodeURIComponent('${encodeURIComponent(x.name)}'),${x.day})">🛡️ 관리자 삭제</button></div>`:"")}
   </div>`;
 }
@@ -1648,7 +1703,7 @@ function doPost(e) {
   if (String(b.secret || '') !== secret) return json_({ ok: false, error: 'unauthorized' });
 
   var lock = LockService.getScriptLock();
-  var needsLock = /^(save|memoSave|memoDelete|userCreate|userReset|alarmSave|selftest)$/.test(b.action);
+  var needsLock = /^(save|memoSave|memoDelete|memoReact|userCreate|userReset|alarmSave|selftest)$/.test(b.action);
   if (needsLock) lock.waitLock(10000);
   try {
     switch (b.action) {
@@ -1660,6 +1715,7 @@ function doPost(e) {
       case 'recent': return json_({ ok: true, memos: memos_(null).slice(0, Math.min(Number(b.limit) || 80, 200)) });
       case 'memoSave': return json_(memoSave_(b));
       case 'memoDelete': return json_(memoDelete_(b));
+      case 'memoReact': return json_(memoReact_(b));
       case 'userGet': return json_(userGet_(b.name));
       case 'userCreate': return json_(userCreate_(b));
       case 'userReset': return json_(userReset_(b.name));
@@ -1688,11 +1744,13 @@ function sheet_(name, header, textCols) {
 var H = {
   rec: ['이름', '읽은 날 수', '읽은 날 번호', '마지막 기록'],
   memo: ['이름', '날 번호', '묵상 내용', '수정 시각'],
+  react: ['글쓴이', '날 번호', '누른 사람', '공감', '시각'],
   user: ['이름', 'PIN 해시(수정 금지)', 'salt(수정 금지)', '등록일', '승인(대기/승인)'],
   alarm: ['이름', '이메일', '알림 켜짐', '앱 주소', '마지막 발송']
 };
 function recSheet_() { return sheet_(SHEET_NAME, H.rec, ['A', 'C']); }
 function memoSheet_() { return sheet_('묵상나눔', H.memo, ['A', 'C']); }
+function reactSheet_() { return sheet_('공감', H.react, ['A', 'C', 'D']); }
 function userSheet_() { return sheet_('사용자', H.user, ['A', 'B', 'C']); }
 function alarmSheet_() { return sheet_('알림', H.alarm, ['A', 'B', 'D']); }
 function rows_(sh) { return sh.getDataRange().getValues().slice(1); }
@@ -1738,8 +1796,9 @@ function saveDays_(b) {
 }
 
 function memos_(filter) {
+  var rx = reacts_();
   var out = rows_(memoSheet_()).filter(function (r) { return r[0] && (!filter || filter(r)); }).map(function (r) {
-    return { name: String(r[0]), day: Number(r[1]), text: String(r[2]).replace(/^'(?=[=+@-])/, ''), time: r[3] ? new Date(r[3]).getTime() : 0 };
+    return { name: String(r[0]), day: Number(r[1]), text: String(r[2]).replace(/^'(?=[=+@-])/, ''), time: r[3] ? new Date(r[3]).getTime() : 0, reacts: rx[String(r[0]) + '|' + Number(r[1])] || [] };
   });
   out.sort(function (a, b) { return b.time - a.time; });
   return out;
@@ -1755,7 +1814,35 @@ function memoDelete_(b) {
   var sh = memoSheet_(), name = String(b.name), day = Number(b.day);
   var row = findRow_(sh, function (r) { return String(r[0]) === name && Number(r[1]) === day; });
   if (row > 0) sh.deleteRow(row);
+  var rs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('공감');   // 글을 지우면 그 글의 공감도 함께 지워요
+  if (rs) {
+    var d = rs.getDataRange().getValues();
+    for (var i = d.length - 1; i >= 1; i--) if (String(d[i][0]) === name && Number(d[i][1]) === day) rs.deleteRow(i + 1);
+  }
   return { ok: true };
+}
+// 공감: 한 사람이 글 하나에 하나씩. 다른 공감을 누르면 바뀌고, emoji가 비어 있으면 취소돼요.
+function reacts_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('공감'), out = {};
+  if (!sh) return out;
+  rows_(sh).forEach(function (r) {
+    if (!r[0] || !r[3]) return;
+    var k = String(r[0]) + '|' + Number(r[1]);
+    (out[k] = out[k] || []).push({ n: String(r[2]), e: String(r[3]) });
+  });
+  return out;
+}
+function memoReact_(b) {
+  var owner = String(b.owner), day = Number(b.day), name = String(b.name), emoji = String(b.emoji || '');
+  var memo = rows_(memoSheet_()).filter(function (r) { return String(r[0]) === owner && Number(r[1]) === day; })[0];
+  if (!memo) return { ok: false, error: 'not_found' };
+  if (String(memo[2]).trim().indexOf('[비공개]') === 0 && !b.admin) return { ok: false, error: 'not_found' };
+  var sh = reactSheet_();
+  var row = findRow_(sh, function (r) { return String(r[0]) === owner && Number(r[1]) === day && String(r[2]) === name; });
+  if (!emoji) { if (row > 0) sh.deleteRow(row); }
+  else if (row > 0) sh.getRange(row, 1, 1, 5).setValues([[owner, day, name, emoji, new Date()]]);
+  else sh.appendRow([owner, day, name, emoji, new Date()]);
+  return { ok: true, reacts: reacts_()[owner + '|' + day] || [] };
 }
 
 function userGet_(name) {
@@ -1868,7 +1955,7 @@ function setupDailyReminder() {
 /*            제목 줄만 남기고 모두 지워요.                               */
 /* clear2027: 백업 없이 다시 한 번 지울 때 써요.                          */
 /* ------------------------------------------------------------------ */
-var RESET_TABS = ['통독기록', '묵상나눔', '사용자', '알림'];
+var RESET_TABS = ['통독기록', '묵상나눔', '공감', '사용자', '알림'];
 function reset2027() { return wipeTabs_(true); }
 function clear2027() { return wipeTabs_(false); }
 function wipeTabs_(backup) {
