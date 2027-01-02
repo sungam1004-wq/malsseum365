@@ -29,7 +29,11 @@ header.top .in{max-width:560px;margin:0 auto;padding:12px 16px;display:flex;alig
 .who{font-size:13px;color:var(--sub);text-align:right}
 /* Netlify 배지: 아래 메뉴(순위·설정)를 가리지 않도록 오른쪽 위 전용 줄로 옮김 */
 #nl-badge-frame{top:0!important;bottom:auto!important}
-body.nlb header.top{padding-top:52px}
+body.nlb header.top .in{display:block;min-height:58px;padding:9px 200px 7px 16px}
+body.nlb header.top .brand small{display:none}
+body.nlb header.top .who{text-align:left;margin-top:2px;white-space:nowrap}
+body.nlb header.top .who br{display:none}
+body.nlb header.top .who span{margin-left:6px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle;background:#bbb}
 .dot.on{background:var(--ok)} .dot.off{background:var(--warn)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
@@ -63,7 +67,7 @@ body.nlb header.top{padding-top:52px}
 .practice b{display:block;font-size:12px;margin-bottom:2px}
 textarea.memo{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;resize:vertical;line-height:1.6}
 .saved{font-size:12px;color:var(--sub);margin-top:6px;height:16px}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(255,253,249,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fffefb;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs .in{max-width:560px;margin:0 auto;display:flex}
 nav.tabs button{flex:1;padding:9px 0 10px;font-size:11px;color:var(--sub);font-weight:600}
 nav.tabs button i{display:block;font-style:normal;font-size:20px;line-height:1.3}
@@ -132,7 +136,7 @@ input.txt{width:100%;padding:12px 14px;border:1px solid var(--line);border-radiu
 .versepop .vp-all a{display:block;padding:7px 8px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
 .versepop .vp-all a b{display:inline-block;width:44px;color:var(--accent)}
 .versepop .vp-all a.on{background:#fff3dd;border-radius:8px}
-.bptop{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.bptop{display:flex;flex-direction:column;gap:8px;margin:14px 0}
 .bptop a{display:block;text-align:center;background:#d93a3a;color:#fff;font-weight:800;font-size:16px;padding:14px 12px;border-radius:14px;text-decoration:none;box-shadow:0 4px 12px rgba(217,58,58,.25)}
 .bptop a span{font-weight:600;font-size:13px;opacity:.9}
 .bptop a:active{transform:scale(.98)}
@@ -204,11 +208,26 @@ details summary{cursor:pointer;font-weight:700;color:var(--main);font-size:15px}
 .tabs2 button.on{background:#fff;color:var(--main);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .lbl2{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.readlinks{margin:-6px 0 14px}
-.readlinks .lbl{font-size:12px;font-weight:700;opacity:.85;margin-bottom:6px}
-.readlinks .rl{display:flex;flex-wrap:wrap;gap:6px}
-.readlinks a{display:inline-block;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.92);color:#1f3a5f;font-size:13px;font-weight:700;text-decoration:none;border:1px solid rgba(0,0,0,.06)}
-.readlinks a:active{transform:scale(.97)}
+.golinks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.golinks a{flex:1 1 40%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);color:#fff;font-size:16px;font-weight:700;text-decoration:none}
+.golinks a.main{flex-basis:100%}
+.golinks a{white-space:nowrap}
+.golinks a i{font-style:normal}
+.golinks a:not(.main){flex-basis:auto}
+.golinks a:active{transform:scale(.98)}
+.hero .readers{text-align:center;font-size:14px;margin-top:12px;color:rgba(255,255,255,.88)}
+.mysub{font-size:15px;font-weight:600;opacity:.85;margin-left:4px}
+.mybar{height:10px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+.mybar div{height:100%;border-radius:99px;background:#ffd27d}
+.mylist{padding:4px 18px}
+.myrow{display:flex;width:100%;align-items:center;gap:14px;padding:16px 0;text-align:left;border-bottom:1px solid var(--line)}
+.myrow:last-child{border-bottom:none}
+.myrow i{font-style:normal;font-size:24px;width:30px;text-align:center}
+.myrow .tx{flex:1}
+.myrow b{display:block;font-size:16px;color:var(--ink)}
+.myrow small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+.myrow .ar{font-size:20px;color:var(--sub)}
+.myback{display:inline-block;margin:14px 0 -12px;padding:8px 12px 8px 0;font-size:15px;font-weight:700;color:var(--main2)}
 </style>
 </head>
 <body>
@@ -222,11 +241,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--main);font-size:15px}
 
 <nav class="tabs"><div class="in">
   <button data-tab="today" class="on"><i>📖</i>오늘</button>
-  <button data-tab="plan"><i>🗓️</i>통독표</button>
   <button data-tab="share"><i>💬</i>나눔</button>
-  <button data-tab="books"><i>📚</i>66권</button>
   <button data-tab="rank"><i>🏆</i>순위</button>
-  <button data-tab="settings"><i>⚙️</i>설정</button>
+  <button data-tab="my"><i>🙂</i>MY</button>
 </div></nav>
 
 <div id="modal"></div>
@@ -1016,26 +1033,47 @@ function drawWho(){
   const label = NET==="on"?'<span class="dot on"></span>함께 기록 중':NET==="off"?`<a href="#" onclick="go('settings');return false" style="color:inherit"><span class="dot off"></span>연결 오류${LAST_ERR&&LAST_ERR.status?" "+LAST_ERR.status:""}</a>`:'<span class="dot"></span>이 기기에만 저장';
   $("#whoBox").innerHTML = (S.me?'<b style="color:var(--ink)">'+esc(S.me)+'</b> 님<br>':'')+'<span style="font-size:11px">'+label+'</span>';
 }
-function go(tab){ if(!go.keepEdit) EDITING=false; go.keepEdit=false; TAB=tab; document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab)); render(); window.scrollTo(0,0); }
+function go(tab){ if(!go.keepEdit) EDITING=false; go.keepEdit=false; TAB=tab; const top=MY_SUB.includes(tab)?"my":tab; document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===top)); render(); window.scrollTo(0,0); }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 
-function render(){ drawWho(); ({today:rToday,plan:rPlan,share:rShare,books:rBooks,rank:rRank,settings:rSettings})[TAB](); }
+/* MY: 내 기록 + 통독표·66권·설정을 한곳에 모은 화면 */
+const MY_SUB=["plan","books","settings"];
+const MY_BACK=`<button class="myback" onclick="go('my')">‹ MY</button>`;
+function rMy(){
+  const t=todayInfo(), m=me(), n=m.days.filter(x=>x<=t.avail).length, pct=Math.round(n/TOTAL*1000)/10;
+  const missed=DAYS.filter(d=>d.i<=t.avail&&!m.days.includes(d.i)&&!(t.mode==="normal"&&d.i===t.idx)).length;
+  const mine=REMOTE&&rankRows().find(r=>r.name===S.me), w=memWeek();
+  const item=(ic,ti,sub,fn)=>`<button class="myrow" onclick="${fn}"><i>${ic}</i><span class="tx"><b>${ti}</b><small>${sub}</small></span><span class="ar">›</span></button>`;
+  $("#app").innerHTML=`<h2 class="page">${esc(S.me)} 님${AUTH.role==="admin"?' <span class="badge">관리자</span>':""}</h2>
+    <div id="adminPend"></div>
+    <div class="card hero"><h3>나의 성경 1독</h3>
+      <div class="range" style="margin-bottom:10px">${pct}% <span class="mysub">${n}일 / ${TOTAL}일</span></div>
+      <div class="mybar"><div style="width:${n?Math.max(pct,1.5):0}%"></div></div>
+      <div class="stats">
+        <div class="stat"><b>${streakOf(m.days,t.avail)}일 🔥</b><span>연속</span></div>
+        <div class="stat"><b>${missed}일</b><span>밀린 날</span></div>
+        ${mine&&mine.count?`<div class="stat"><b>${mine.rank}위</b><span>순위</span></div>`:""}
+      </div></div>
+    <div class="card mylist">
+      ${item("🗓️","통독표","1년 일정 보기 · 지난 날 체크하기","PLAN_FILTER='all';go('plan')")}
+      ${item("📚","성경 66권","책마다 배경과 해설 · 개요 영상","go('books')")}
+      ${item("💛","말씀 암송",`${w}주차 · ${esc(MEMORY[w-1][0])}`,"versePopup(true)")}
+      ${item("⚙️","설정","알람 · 바탕화면 아이콘 · 로그아웃","go('settings')")}
+    </div>`;
+  refreshPending();
+}
+function render(){ drawWho(); ({my:rMy,today:rToday,plan:rPlan,share:rShare,books:rBooks,rank:rRank,settings:rSettings})[TAB](); }
 
 function josa(w){ const c=w.charCodeAt(w.length-1)-0xAC00; return (c>=0&&c%28)?"을":"를"; }
 const BP_URL = "https://bibleproject.com/Korean/";
 const BIBLE_CODES="GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV".split(" ");
 function bibleUrl(bi,c){ return "https://bible.bskorea.or.kr/bible/NKRV/"+BIBLE_CODES[bi]+"."+c; }
 function readLinks(d){
-  const a=[]; d.segs.forEach(g=>{ for(let c=g.from;c<=g.to;c++) a.push(`<a target="_blank" rel="noopener" href="${bibleUrl(g.b,c)}">${BOOKS[g.b][0]}${BOOKS[g.b][1]===1?"":" "+c+"장"}</a>`); });
-  return `<div class="readlinks"><div class="lbl">📖 개역개정으로 본문 읽기 (대한성서공회)</div><div class="rl">${a.join("")}</div></div>`+listenLinks(d);
+  const g=d.segs[0], yt=d.segs.map(x=>`<a target="_blank" rel="noopener" href="${listenUrl(x)}"><i>🎧</i>${d.segs.length>1?BOOKS[x.b][0]+" 듣기":"귀로 듣기"}</a>`).join("");
+  return `<div class="golinks"><a class="main" target="_blank" rel="noopener" href="${bibleUrl(g.b,g.from)}"><i>📖</i>개역개정으로 본문 읽기</a>${yt}</div>`;
 }
 /* 듣기: 유튜브 '공동체성경읽기'(드라마바이블) 채널 영상 찾기 */
-const PRS_CH="https://www.youtube.com/@PRS";
 function listenUrl(g){ const b=BOOKS[g.b]; return "https://www.youtube.com/results?search_query="+encodeURIComponent("공동체성경읽기 "+b[0]+(b[1]===1?"":" "+g.from+"장")); }
-function listenLinks(d){
-  const a=d.segs.map(g=>`<a target="_blank" rel="noopener" href="${listenUrl(g)}">▶ ${segText(g)} 듣기</a>`);
-  return `<div class="readlinks"><div class="lbl">🎧 귀로 듣기 (유튜브 ‘공동체성경읽기’ 드라마바이블)</div><div class="rl">${a.join("")}</div></div>`;
-}
 function bpLink(bi){ return "https://www.youtube.com/results?search_query="+encodeURIComponent("바이블프로젝트 "+BOOKS[bi][0]+" 개요"); }
 function bpTop(d){ if(!d) return "";
   const bs=[...new Set(d.segs.map(g=>g.b))];
@@ -1088,12 +1126,7 @@ function rToday(){
       <div class="range">${dayText(d)}</div>
       ${readLinks(d)}
       <button class="checkbtn ${done?"done":""}" ${can?"":"disabled"} onclick="toggleDay(${VIEW})">${!can?"아직 읽을 날이 아니에요":done?"✓ 읽었어요! (취소하려면 누르기)":VIEW<t.idx?"이 날 분량 다 읽었어요 ✓":"다 읽었어요 ✓"}</button>
-      <div class="stats">
-        <div class="stat"><b>${myCount}</b><span>읽은 날</span></div>
-        ${d.ch?`<div class="stat"><b>${chDone}/${CH_N}</b><span>누가복음 챌린지</span></div>`:`<div class="stat"><b>${Math.round(planDone/PLAN_N*1000)/10}%</b><span>1독 진도</span></div>`}
-        <div class="stat"><b>${streak}🔥</b><span>연속</span></div>
-        ${readers!==null?`<div class="stat"><b>${readers}</b><span>이 날 읽은 사람</span></div>`:""}
-      </div>
+      ${readers?`<div class="readers">👥 ${VIEW===t.idx&&t.mode==="normal"?"오늘":"이 날"} <b>${readers}명</b>이 읽었어요</div>`:""}
     </div>
     ${catchCard(t)}
     ${startBooks.map(bi=>`<div class="newbook">${d.ch?`🎄 <b>${CHALLENGE.title}</b> — 오늘은 <b>${CHALLENGE.ranges[0][0]}장</b>부터 매일 한 장씩, 성탄 전야에 24장으로 완독해요!`:`📖 오늘부터 <b>${BOOKS[bi][0]}</b>${josa(BOOKS[bi][0])} 읽기 시작해요!`}</div>${bookCard(bi,false,true)}`).join("")}
@@ -1144,7 +1177,7 @@ function toggleDay(i){
 function rPlan(){
   const t=todayInfo(), set=new Set(me().days);
   const missedN=DAYS.filter(d=>d.i<=t.avail&&!set.has(d.i)).length;
-  let html=`<h2 class="page">통독표</h2><div class="pdesc">${CH_N?`🎄 ${CHALLENGE.title} ${CH_N}일(주일 포함) → `:""}${START_YEAR}년 주일 제외 ${PLAN_N}일 · 날짜를 누르면 그날 본문으로 이동 · 지난 날도 오른쪽 네모를 눌러 체크할 수 있어요</div>
+  let html=`${MY_BACK}<h2 class="page">통독표</h2><div class="pdesc">${CH_N?`🎄 ${CHALLENGE.title} ${CH_N}일(주일 포함) → `:""}${START_YEAR}년 주일 제외 ${PLAN_N}일 · 날짜를 누르면 그날 본문으로 이동 · 지난 날도 오른쪽 네모를 눌러 체크할 수 있어요</div>
   <div class="filters">
     <button class="chip ${PLAN_FILTER==="all"?"on":""}" onclick="PLAN_FILTER='all';rPlan()">전체</button>
     <button class="chip ${PLAN_FILTER==="missed"?"on":""}" onclick="PLAN_FILTER='missed';rPlan()">밀린 날 ${missedN}</button>
@@ -1174,7 +1207,7 @@ function rBooks(){
   const set=new Set(me().days);
   const prog=bi=>{const sp=BOOK_SPAN[bi];let n=0,tot=0;for(let i=sp[0];i<=sp[1];i++){if(DAYS[i].segs.some(g=>g.b===bi)){tot++;if(set.has(i))n++;}}return tot?n/tot:0;};
   const groups=Object.keys(GROUPS);
-  let html=`<h2 class="page">성경 66권</h2><div class="pdesc">각 권을 누르면 시대적 상황과 해설, 적용 질문을 볼 수 있어요</div>
+  let html=`${MY_BACK}<h2 class="page">성경 66권</h2><div class="pdesc">각 권을 누르면 시대적 상황과 해설, 적용 질문을 볼 수 있어요</div>
   <div class="filters"><button class="chip ${BOOK_FILTER==="all"?"on":""}" onclick="BOOK_FILTER='all';rBooks()">전체</button><button class="chip ${BOOK_FILTER==="old"?"on":""}" onclick="BOOK_FILTER='old';rBooks()">구약 39권</button><button class="chip ${BOOK_FILTER==="new"?"on":""}" onclick="BOOK_FILTER='new';rBooks()">신약 27권</button></div>`;
   groups.forEach(g=>{
     const list=BOOKS.map((b,i)=>[b,i]).filter(([b,i])=>b[2]===g&&(BOOK_FILTER==="all"||(BOOK_FILTER==="old"?i<39:i>=39)));
@@ -1479,7 +1512,7 @@ function homeBanner(){
 }
 
 function rSettings(){
-  $("#app").innerHTML=`<h2 class="page">설정</h2>
+  $("#app").innerHTML=`${MY_BACK}<h2 class="page">설정</h2>
   ${homeCard()}
   ${alarmCard()}
   <div class="card"><h3>내 정보</h3>
@@ -1987,7 +2020,7 @@ function wipeTabs_(backup) {
   } else {
     if(S.me){ go("today"); } else showLogin();
   }
-  setInterval(()=>{ if(document.visibilityState==="visible"&&sheetURL()) pull().then(()=>{ if(TAB==="rank") rRank(); }); },60000);
+  setInterval(()=>{ if(document.visibilityState==="visible"&&sheetURL()) pull().then(()=>{ if(TAB==="rank") rRank(); else if(TAB==="my") rMy(); }); },60000);
 })();
 </script>
 <script>
